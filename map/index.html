@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="./styles.css">
@@ -24,7 +25,7 @@
       </a>
       <div class="topbar-center"><span class="live-dot"></span><span>WORLD NAVIGATION SYSTEM</span><span class="topbar-divider"></span><span class="coordinates" id="coordinate-readout">25.7617° N / 80.1918° W</span></div>
       <div class="topbar-actions">
-        <button class="icon-button" id="locate-button" type="button" aria-label="Go to Miami" title="Go to Miami"><i class="fa-solid fa-crosshairs"></i></button>
+        <button class="icon-button" id="locate-button" type="button" aria-label="Go to my location" title="My location (Vice City if unavailable)"><i class="fa-solid fa-crosshairs"></i></button>
         <button class="menu-button" id="sidebar-toggle" type="button" aria-label="Toggle places panel" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-layer-group"></i><span>PLACES</span></button>
       </div>
     </header>
@@ -38,7 +39,7 @@
 
         <label class="search-box" for="place-search">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input id="place-search" type="search" placeholder="Search places on this map..." autocomplete="off">
+          <input id="place-search" type="search" placeholder="Search a city or address, then press Enter..." autocomplete="off">
           <kbd>⌘ K</kbd>
         </label>
 
@@ -66,8 +67,8 @@
       <section class="map-stage" aria-label="Interactive map">
         <div id="map" role="application" aria-label="Interactive map of South Florida"></div>
         <div class="map-topline">
-          <div class="map-location"><span class="location-pulse"></span><div><strong id="map-area">VICE CITY AREA</strong><small>SOUTH FLORIDA · USA</small></div></div>
-          <label class="map-style-select"><i class="fa-solid fa-sliders"></i><select id="map-style" aria-label="Map style"><option value="dark">NIGHT MODE</option><option value="summer">SUNSET MODE</option><option value="street">STREET MODE</option></select></label>
+          <div class="map-location"><span class="location-pulse"></span><div><strong id="map-area">VICE CITY AREA</strong><small id="map-subtitle">LIVE LOCATION · FALLBACK READY</small></div></div>
+          <label class="map-style-select"><i class="fa-solid fa-sliders"></i><select id="map-style" aria-label="Map style"><option value="street">STREET / 3D</option><option value="summer">SUNSET / 3D</option><option value="dark">NIGHT MODE</option></select></label>
         </div>
         <div class="map-tools">
           <button class="map-tool" id="zoom-in" type="button" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
