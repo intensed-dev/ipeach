@@ -63,3 +63,42 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .poi-marker i,.place-icon i,.category-chip i{font-family:"Font Awesome 6 Free","Font Awesome 5 Free",sans-serif;font-weight:900;display:inline-block;line-height:1}
 .poi-marker.food i,.place-icon i.fa-utensils{font-size:13px}
 .poi-marker{font-family:"Font Awesome 6 Free","Font Awesome 5 Free",sans-serif}
+
+
+/* Deepdev prompt 4: map POI pins and lower-cost mobile sheet */
+.poi-marker{
+  width:25px;height:25px;padding:0;display:grid;place-items:center;
+  border:1px solid rgba(16,21,18,.2);border-radius:7px;
+  background:#f3dfb9;color:#101512;
+  box-shadow:0 2px 8px rgba(0,0,0,.48),0 0 0 1px rgba(255,255,255,.16);
+  font-size:10px;line-height:1;cursor:pointer;
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.poi-marker i{color:#101512!important;font-size:10px;line-height:1}
+.poi-marker.food{background:#f1d5a9}
+.poi-marker.clothing{background:#d9c8ef}
+.poi-marker.fuel{background:#b9dce8}
+.poi-marker.auto{background:#efc4a8}
+.poi-marker.nightlife{background:#efbfd0}
+.poi-marker.sights{background:#c9dfb9}
+.poi-marker:hover,.poi-marker:focus-visible{
+  z-index:2;transform:scale(1.14);
+  box-shadow:0 3px 11px rgba(0,0,0,.58),0 0 0 2px rgba(255,255,255,.76);
+}
+.poi-marker:focus-visible{outline:2px solid #101512;outline-offset:2px}
+@media(max-width:620px){
+  .sidebar{
+    transform:translate3d(0,105%,0);
+    transition:transform .2s cubic-bezier(.2,.75,.25,1);
+    will-change:transform;backface-visibility:hidden;contain:layout paint;
+  }
+  .sidebar.open{transform:translate3d(0,0,0)}
+  .workspace.sidebar-open::after{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .search-box{transition:border-color .14s ease,background-color .14s ease}
+  .search-box:focus-within{
+    background:#131c16;border-color:rgba(200,241,105,.72);
+    box-shadow:0 0 0 3px rgba(200,241,105,.08);
+  }
+  .poi-marker{width:26px;height:26px;border-radius:7px}
+}
+@media(prefers-reduced-motion:reduce){.poi-marker{transition:none!important}}
