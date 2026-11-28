@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const SITE_VERSION = "001-9774";
   const MAP_STYLES = {
     dark: "https://styles.maptoolkit.org/dark.json",
     summer: "https://styles.maptoolkit.org/summer.json",
@@ -49,9 +50,10 @@
     throw lastError || new Error("MapLibre could not be loaded from the available CDNs.");
   }
 
-  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false, filterFrame: 0 };
+  const state = { map: null, regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false, filterFrame: 0 };
   const $ = (id) => document.getElementById(id);
   const elements = {
+    version: $("site-version"),
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
     loading: $("map-loading"), toast: $("map-toast"), status: $("data-status"),
     coordinates: $("coordinate-readout"), zoom: $("zoom-readout"), area: $("map-area")
@@ -65,6 +67,7 @@
   }
 
   function setStatus(message) { elements.status.textContent = message.toUpperCase(); }
+  if (elements.version) elements.version.textContent = SITE_VERSION;
 
   function classify(tags = {}) {
     if (["clothes", "fashion", "shoes", "boutique", "department_store"].includes(tags.shop)) return "clothing";
@@ -92,42 +95,129 @@
     return wrapper;
   }
 
-  function clearMarkers() {
-    state.markers.forEach((entry) => entry.marker.remove());
-    state.markers = [];
+  const POI_SOURCE_ID = "ipeach-pois";
+  const POI_LAYER_ID = "ipeach-poi-icons";
+  const POI_ICON_COLORS = {
+    food: "#f1d5a9",
+    clothing: "#d9c8ef",
+    fuel: "#b9dce8",
+    auto: "#efc4a8",
+    nightlife: "#efbfd0",
+    sights: "#c9dfb9"
+  };
+
+  function drawPoiIcon(category) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext("2d");
+    context.fillStyle = POI_ICON_COLORS[category] || "#f1d5a9";
+    context.beginPath();
+    context.roundRect(3, 3, 58, 58, 13);
+    context.fill();
+    context.strokeStyle = "#111713";
+    context.fillStyle = "#111713";
+    context.lineWidth = 5;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    if (category === "food") {
+      context.beginPath();
+      context.moveTo(20, 13); context.lineTo(20, 32); context.moveTo(14, 13); context.lineTo(14, 23);
+      context.moveTo(26, 13); context.lineTo(26, 23); context.moveTo(20, 32); context.lineTo(20, 51);
+      context.moveTo(43, 13); context.bezierCurveTo(34, 20, 36, 34, 43, 35); context.lineTo(43, 51);
+      context.stroke();
+    } else if (category === "clothing") {
+      context.beginPath(); context.moveTo(23, 15); context.lineTo(13, 21); context.lineTo(7, 34);
+      context.lineTo(17, 39); context.lineTo(21, 33); context.lineTo(21, 51); context.lineTo(43, 51);
+      context.lineTo(43, 33); context.lineTo(47, 39); context.lineTo(57, 34); context.lineTo(51, 21);
+      context.lineTo(41, 15); context.quadraticCurveTo(32, 27, 23, 15); context.stroke();
+    } else if (category === "fuel") {
+      context.strokeRect(13, 13, 27, 39);
+      context.strokeRect(18, 19, 17, 11);
+      context.beginPath(); context.moveTo(40, 23); context.lineTo(48, 28); context.lineTo(48, 43);
+      context.quadraticCurveTo(48, 48, 54, 46); context.lineTo(54, 30); context.stroke();
+    } else if (category === "auto") {
+      context.beginPath(); context.moveTo(45, 13); context.arc(43, 21, 10, -1.2, 1.8);
+      context.lineTo(26, 39); context.lineTo(21, 34); context.lineTo(38, 17);
+      context.stroke();
+      context.beginPath(); context.arc(18, 45, 8, 0, Math.PI * 2); context.stroke();
+    } else if (category === "nightlife") {
+      context.beginPath(); context.moveTo(13, 14); context.lineTo(51, 14); context.lineTo(33, 35);
+      context.lineTo(33, 49); context.moveTo(23, 51); context.lineTo(43, 51); context.stroke();
+      context.beginPath(); context.moveTo(23, 25); context.lineTo(43, 25); context.stroke();
+    } else {
+      context.strokeRect(10, 20, 44, 30);
+      context.beginPath(); context.arc(32, 35, 9, 0, Math.PI * 2); context.stroke();
+      context.beginPath(); context.moveTo(17, 20); context.lineTo(22, 14); context.lineTo(40, 14); context.lineTo(45, 20); context.stroke();
+      context.fillRect(45, 25, 4, 4);
+    }
+    return context.getImageData(0, 0, 64, 64);
   }
 
-  function rebuildMarkers() {
-    clearMarkers();
-    state.places.forEach((place) => {
-      const markerElement = document.createElement("button");
-      markerElement.type = "button";
-      markerElement.className = `poi-marker ${place.category}`;
-      markerElement.setAttribute("aria-label", `${place.name}, ${CATEGORY_META[place.category].label}`);
-      markerElement.title = `${place.name} · ${CATEGORY_META[place.category].label}`;
-      const markerIcon = document.createElement("i");
-      markerIcon.className = `fa-solid ${CATEGORY_META[place.category].icon}`;
-      markerIcon.setAttribute("aria-hidden", "true");
-      markerElement.append(markerIcon);
-      markerElement.addEventListener("click", (event) => event.stopPropagation());
-      const marker = new maplibregl.Marker({ element: markerElement, anchor: "center" })
-        .setLngLat(place.coordinates)
-        .setPopup(new maplibregl.Popup({ offset: 18, closeButton: false }).setDOMContent(makePopup(place)))
-        .addTo(state.map);
-      state.markers.push({ id: place.id, place, marker, element: markerElement });
+  function makePoiFeatureCollection(places) {
+    return {
+      type: "FeatureCollection",
+      features: places.map((place) => ({
+        type: "Feature",
+        id: place.id,
+        properties: { id: place.id, name: place.name, category: place.category },
+        geometry: { type: "Point", coordinates: place.coordinates }
+      }))
+    };
+  }
+
+  function addPoiLayers() {
+    if (!state.map.isStyleLoaded()) return;
+    Object.keys(POI_ICON_COLORS).forEach((category) => {
+      const imageId = `poi-${category}`;
+      if (!state.map.hasImage(imageId)) state.map.addImage(imageId, drawPoiIcon(category), { pixelRatio: 2 });
     });
+    if (!state.map.getSource(POI_SOURCE_ID)) {
+      state.map.addSource(POI_SOURCE_ID, { type: "geojson", data: makePoiFeatureCollection(state.places) });
+    }
+    if (!state.map.getLayer(POI_LAYER_ID)) {
+      state.map.addLayer({
+        id: POI_LAYER_ID,
+        type: "symbol",
+        source: POI_SOURCE_ID,
+        layout: {
+          "symbol-placement": "point",
+          "icon-image": ["concat", "poi-", ["get", "category"]],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 9.5, 0.34, 12, 0.5, 15, 0.7, 18, 0.9],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "icon-pitch-alignment": "viewport",
+          "icon-rotation-alignment": "viewport",
+          "icon-padding": 1
+        },
+        paint: { "icon-opacity": 0.98 }
+      });
+      state.map.on("click", POI_LAYER_ID, (event) => {
+        const feature = event.features && event.features[0];
+        if (!feature) return;
+        const place = state.places.find((item) => item.id === feature.properties.id);
+        if (!place) return;
+        new maplibregl.Popup({ offset: 14, closeButton: false })
+          .setLngLat(place.coordinates)
+          .setDOMContent(makePopup(place))
+          .addTo(state.map);
+      });
+      state.map.on("mouseenter", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = "pointer"; });
+      state.map.on("mouseleave", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = ""; });
+    }
+    updatePoiLayerData();
+  }
+
+  function updatePoiLayerData() {
+    const source = state.map && state.map.getSource(POI_SOURCE_ID);
+    if (!source) return;
+    source.setData(makePoiFeatureCollection(state.places.filter(matchesFilters)));
   }
 
   function renderMarkers() {
-    const visible = state.places.filter(matchesFilters);
-    const visibleIds = new Set(visible.map((place) => place.id));
-    state.markers.forEach((entry) => {
-      const isVisible = visibleIds.has(entry.id);
-      entry.element.style.display = isVisible ? "grid" : "none";
-      entry.element.setAttribute("aria-hidden", String(!isVisible));
-      entry.element.tabIndex = isVisible ? 0 : -1;
-    });
-    renderList(visible);
+    updatePoiLayerData();
+    renderList(state.places.filter(matchesFilters));
   }
 
   function scheduleFilterRender() {
@@ -182,8 +272,10 @@
       button.append(icon, copy, arrow);
       button.addEventListener("click", () => {
         state.map.flyTo({ center: place.coordinates, zoom: Math.max(state.map.getZoom(), 15), speed: 1.2 });
-        const markerEntry = state.markers.find((entry) => entry.id === place.id);
-        if (markerEntry) markerEntry.marker.togglePopup();
+        new maplibregl.Popup({ offset: 14, closeButton: false })
+          .setLngLat(place.coordinates)
+          .setDOMContent(makePopup(place))
+          .addTo(state.map);
       });
       elements.list.append(button);
     });
@@ -343,7 +435,7 @@
         return { id: `${item.type}-${item.id}`, name: placeName(tags, CATEGORY_META[category].label), category, coordinates: [lon, lat] };
       }).filter(Boolean);
       state.places = incoming;
-      rebuildMarkers();
+      updatePoiLayerData();
       state.currentBoundsKey = key;
       renderMarkers();
       setStatus(`${state.places.length} places indexed`);
@@ -465,6 +557,7 @@
     });
     state.map.on("load", () => {
       elements.loading.classList.add("hidden");
+      addPoiLayers();
       addRegionLabels();
       updateReadouts();
       loadPlaces(true);
@@ -477,6 +570,7 @@
     });
     state.map.on("style.load", () => {
       if (state.map.getPitch() < DEFAULT_PITCH) state.map.setPitch(DEFAULT_PITCH);
+      addPoiLayers();
     });
     state.map.on("error", (event) => {
       if (!state.styleFallbackTried && event.error && !state.map.isStyleLoaded()) {
