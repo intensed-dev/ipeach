@@ -58,3 +58,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  .map-tools{right:10px;top:50%;bottom:auto;transform:translateY(-50%)}.map-bottom-left{bottom:9px}
 }
 @media(prefers-reduced-motion:reduce){.sidebar,.workspace::after{transition:none!important}}
+
+/* Deepdev prompt 3: dependable Font Awesome marker glyphs */
+.poi-marker i,.place-icon i,.category-chip i{font-family:"Font Awesome 6 Free","Font Awesome 5 Free",sans-serif;font-weight:900;display:inline-block;line-height:1}
+.poi-marker.food i,.place-icon i.fa-utensils{font-size:13px}
+.poi-marker{font-family:"Font Awesome 6 Free","Font Awesome 5 Free",sans-serif}
