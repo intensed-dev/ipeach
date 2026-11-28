@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const SITE_VERSION = "001-9774";
+  const SITE_VERSION = "001-8019";
   const MAP_STYLES = {
     dark: "https://styles.maptoolkit.org/dark.json",
     summer: "https://styles.maptoolkit.org/summer.json",
@@ -50,7 +50,7 @@
     throw lastError || new Error("MapLibre could not be loaded from the available CDNs.");
   }
 
-  const state = { map: null, regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false, filterFrame: 0 };
+  const state = { map: null, regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false, filterFrame: 0, poiEventsBound: false };
   const $ = (id) => document.getElementById(id);
   const elements = {
     version: $("site-version"),
@@ -193,18 +193,21 @@
         },
         paint: { "icon-opacity": 0.98 }
       });
-      state.map.on("click", POI_LAYER_ID, (event) => {
-        const feature = event.features && event.features[0];
-        if (!feature) return;
-        const place = state.places.find((item) => item.id === feature.properties.id);
-        if (!place) return;
-        new maplibregl.Popup({ offset: 14, closeButton: false })
-          .setLngLat(place.coordinates)
-          .setDOMContent(makePopup(place))
-          .addTo(state.map);
-      });
-      state.map.on("mouseenter", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = "pointer"; });
-      state.map.on("mouseleave", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = ""; });
+      if (!state.poiEventsBound) {
+        state.map.on("click", POI_LAYER_ID, (event) => {
+          const feature = event.features && event.features[0];
+          if (!feature) return;
+          const place = state.places.find((item) => item.id === feature.properties.id);
+          if (!place) return;
+          new maplibregl.Popup({ offset: 14, closeButton: false })
+            .setLngLat(place.coordinates)
+            .setDOMContent(makePopup(place))
+            .addTo(state.map);
+        });
+        state.map.on("mouseenter", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = "pointer"; });
+        state.map.on("mouseleave", POI_LAYER_ID, () => { state.map.getCanvas().style.cursor = ""; });
+        state.poiEventsBound = true;
+      }
     }
     updatePoiLayerData();
   }
