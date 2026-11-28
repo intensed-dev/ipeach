@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101512">
+  <meta name="description" content="Explore a GTA-inspired South Florida map with real-world places and points of interest.">
+  <title>iPeach Maps — Leonida Navigator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="iPeach Maps home">
+        <span class="brand-mark"><i class="fa-solid fa-location-dot"></i></span>
+        <span class="brand-copy"><strong>iPEACH</strong><small>MAPS / LEONIDA NAVIGATOR</small></span>
+      </a>
+      <div class="topbar-center"><span class="live-dot"></span><span>WORLD NAVIGATION SYSTEM</span><span class="topbar-divider"></span><span class="coordinates" id="coordinate-readout">25.7617° N / 80.1918° W</span></div>
+      <div class="topbar-actions">
+        <button class="icon-button" id="locate-button" type="button" aria-label="Go to Miami" title="Go to Miami"><i class="fa-solid fa-crosshairs"></i></button>
+        <button class="menu-button" id="sidebar-toggle" type="button" aria-label="Toggle places panel"><i class="fa-solid fa-layer-group"></i><span>PLACES</span></button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-heading">
+          <div><p class="eyebrow">THE SUNSHINE STATE</p><h1>Find your<br><em>next destination.</em></h1></div>
+          <span class="heading-stamp">VC<br><small>305</small></span>
+        </div>
+
+        <label class="search-box" for="place-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="place-search" type="search" placeholder="Search places on this map..." autocomplete="off">
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <div class="section-row"><span class="eyebrow">MAP CATEGORIES</span><span class="tiny-count" id="category-count">06 FILTERS</span></div>
+        <div class="category-grid" id="category-filters">
+          <button class="category-chip active" type="button" data-category="all"><i class="fa-solid fa-border-all"></i><span>All places</span></button>
+          <button class="category-chip" type="button" data-category="food"><i class="fa-solid fa-utensils"></i><span>Food & cafés</span></button>
+          <button class="category-chip" type="button" data-category="clothing"><i class="fa-solid fa-shirt"></i><span>Clothing</span></button>
+          <button class="category-chip" type="button" data-category="fuel"><i class="fa-solid fa-gas-pump"></i><span>Fuel stops</span></button>
+          <button class="category-chip" type="button" data-category="auto"><i class="fa-solid fa-wrench"></i><span>Auto shops</span></button>
+          <button class="category-chip" type="button" data-category="nightlife"><i class="fa-solid fa-martini-glass"></i><span>Nightlife</span></button>
+          <button class="category-chip" type="button" data-category="sights"><i class="fa-solid fa-camera"></i><span>Landmarks</span></button>
+        </div>
+
+        <div class="section-row places-title"><span class="eyebrow">PLACES IN VIEW</span><span class="tiny-count" id="places-count">0 FOUND</span></div>
+        <div class="places-list" id="places-list" aria-live="polite">
+          <div class="empty-state"><i class="fa-solid fa-map"></i><strong>Loading the map</strong><span>Nearby places will appear here.</span></div>
+        </div>
+        <div class="sidebar-footer">
+          <button class="refresh-button" id="refresh-places" type="button"><i class="fa-solid fa-rotate"></i> REFRESH PLACES IN VIEW</button>
+          <p>Places and map data © OpenStreetMap contributors.</p>
+        </div>
+      </aside>
+
+      <section class="map-stage" aria-label="Interactive map">
+        <div id="map" role="application" aria-label="Interactive map of South Florida"></div>
+        <div class="map-topline">
+          <div class="map-location"><span class="location-pulse"></span><div><strong id="map-area">VICE CITY AREA</strong><small>SOUTH FLORIDA · USA</small></div></div>
+          <label class="map-style-select"><i class="fa-solid fa-sliders"></i><select id="map-style" aria-label="Map style"><option value="dark">NIGHT MODE</option><option value="summer">SUNSET MODE</option><option value="street">STREET MODE</option></select></label>
+        </div>
+        <div class="map-tools">
+          <button class="map-tool" id="zoom-in" type="button" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>
+          <button class="map-tool" id="zoom-out" type="button" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>
+          <span class="tool-divider"></span>
+          <button class="map-tool" id="reset-bearing" type="button" aria-label="Reset map orientation"><i class="fa-regular fa-compass"></i></button>
+        </div>
+        <div class="map-bottom-left"><span class="map-scale-label">LEONIDA / FLORIDA</span><span class="map-scale-line"></span><span id="zoom-readout">ZOOM 11.2</span></div>
+        <div class="map-credit">
+          <a class="maptoolkit-credit" href="https://www.maptoolkit.org/" target="_blank" rel="noopener"><img src="https://www.maptoolkit.org/assets/maptoolkit-attribution.png?v=30905130" alt="Maptoolkit" height="24"></a>
+          <span>© <a href="https://www.maptoolkit.org/" target="_blank" rel="noopener">Maptoolkit</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+        </div>
+        <div class="map-loading" id="map-loading"><span class="loader"></span><strong>CONNECTING TO LEONIDA</strong><small>Loading world map tiles…</small></div>
+        <div class="map-toast" id="map-toast" role="status"></div>
+      </section>
+    </main>
+    <footer class="statusbar"><span><i class="fa-solid fa-satellite-dish"></i> MAP DATA LIVE</span><span id="data-status">WAITING FOR MAP</span><span>iPEACH / NAVIGATOR 01</span></footer>
+  </div>
+</body>
+</html>
