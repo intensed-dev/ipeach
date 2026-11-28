@@ -24,7 +24,7 @@
     { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
     { name: "AMBROSIA", coordinates: [-80.35, 26.42] }
   ];
-  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set(), activeController: null, requestSequence: 0, styleFallbackTried: false };
+  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false };
   const $ = (id) => document.getElementById(id);
   const elements = {
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
@@ -161,7 +161,7 @@
       return;
     }
     const key = boundsKey();
-    if (!force && state.loadedBounds.has(key)) return;
+    if (!force && state.currentBoundsKey === key) return;
     const now = Date.now();
     if (now - state.lastFetch < 3500 && !force) return;
     state.lastFetch = now;
@@ -205,10 +205,8 @@
         if (!category || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
         return { id: `${item.type}-${item.id}`, name: placeName(tags, CATEGORY_META[category].label), category, coordinates: [lon, lat] };
       }).filter(Boolean);
-      const merged = new Map(state.places.map((place) => [place.id, place]));
-      incoming.forEach((place) => merged.set(place.id, place));
-      state.places = Array.from(merged.values());
-      state.loadedBounds.add(key);
+      state.places = incoming;
+      state.currentBoundsKey = key;
       renderMarkers();
       setStatus(`${state.places.length} places indexed`);
       if (!incoming.length) showToast("No tagged places in this view. Try zooming out slightly.");
