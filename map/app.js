@@ -42,9 +42,9 @@
   function setStatus(message) { elements.status.textContent = message.toUpperCase(); }
 
   function classify(tags = {}) {
-    if (tags.shop === "clothes" || tags.shop === "fashion") return "clothing";
+    if (["clothes", "fashion", "shoes", "boutique", "department_store"].includes(tags.shop)) return "clothing";
     if (tags.amenity === "fuel") return "fuel";
-    if (tags.amenity === "car_repair" || tags.shop === "car_repair" || tags.amenity === "car_wash") return "auto";
+    if (tags.amenity === "car_repair" || tags.shop === "car_repair" || tags.amenity === "car_wash" || tags.amenity === "car_rental" || tags.shop === "car") return "auto";
     if (tags.amenity === "nightclub" || tags.amenity === "bar") return "nightlife";
     if (tags.tourism === "attraction" || tags.tourism === "museum" || tags.tourism === "viewpoint") return "sights";
     if (["restaurant", "cafe", "fast_food", "food_court"].includes(tags.amenity)) return "food";
@@ -169,7 +169,7 @@
     $("refresh-places").disabled = true;
     const bounds = state.map.getBounds();
     const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()].join(",");
-    const query = `[out:json][timeout:20];(nwr["amenity"~"restaurant|cafe|fast_food|food_court|bar|nightclub|fuel|car_repair|car_wash"](${bbox});nwr["shop"~"clothes|fashion|car_repair"](${bbox});nwr["tourism"~"attraction|museum|viewpoint"](${bbox}););out center tags 200;`;
+    const query = `[out:json][timeout:20];(nwr["amenity"~"restaurant|cafe|fast_food|food_court|bar|nightclub|fuel|car_repair|car_wash"](${bbox});nwr["shop"~"clothes|fashion|shoes|boutique|department_store|car_repair|car"](${bbox});nwr["tourism"~"attraction|museum|viewpoint"](${bbox}););out center tags 200;`;
     if (state.activeController) state.activeController.abort();
     const controller = new AbortController();
     state.activeController = controller;
