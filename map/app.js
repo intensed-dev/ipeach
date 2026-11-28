@@ -24,6 +24,28 @@
     { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
     { name: "AMBROSIA", coordinates: [-80.35, 26.42] }
   ];
+  let maplibregl = null;
+
+  async function loadMapLibrary() {
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.mjs",
+      "https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.mjs"
+    ];
+    let lastError = null;
+    for (const source of sources) {
+      try {
+        const library = await import(source);
+        if (typeof library.Map !== "function" || typeof library.Marker !== "function" || typeof library.Popup !== "function") {
+          throw new Error("The downloaded MapLibre module is incomplete.");
+        }
+        return library;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error("MapLibre could not be loaded from the available CDNs.");
+  }
+
   const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false };
   const $ = (id) => document.getElementById(id);
   const elements = {
@@ -250,10 +272,17 @@
     $("reset-bearing").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0 }));
     $("locate-button").addEventListener("click", () => state.map.flyTo({ center: DEFAULT_CENTER, zoom: 11.5, bearing: 0, pitch: 0 }));
     $("refresh-places").addEventListener("click", () => loadPlaces(true));
-    $("sidebar-toggle").addEventListener("click", () => {
-      const sidebar = $("sidebar");
-      const isOpen = sidebar.classList.toggle("open");
-      $("sidebar-toggle").setAttribute("aria-expanded", String(isOpen));
+    const sidebar = $("sidebar");
+    const workspace = document.querySelector(".workspace");
+    const toggleSidebar = (open) => {
+      sidebar.classList.toggle("open", open);
+      workspace.classList.toggle("sidebar-open", open);
+      $("sidebar-toggle").setAttribute("aria-expanded", String(open));
+    };
+    $("sidebar-toggle").addEventListener("click", () => toggleSidebar(!sidebar.classList.contains("open")));
+    $("sidebar-close").addEventListener("click", () => toggleSidebar(false));
+    $("map").addEventListener("click", () => {
+      if (window.matchMedia("(max-width: 620px)").matches && sidebar.classList.contains("open")) toggleSidebar(false);
     });
     $("map-style").addEventListener("change", (event) => {
       const style = MAP_STYLES[event.target.value];
@@ -276,13 +305,25 @@
         event.preventDefault();
         elements.search.focus();
       }
-      if (event.key === "Escape") elements.search.blur();
+      if (event.key === "Escape") {
+        elements.search.blur();
+        if ($("sidebar").classList.contains("open")) {
+          $("sidebar").classList.remove("open");
+          document.querySelector(".workspace").classList.remove("sidebar-open");
+          $("sidebar-toggle").setAttribute("aria-expanded", "false");
+        }
+      }
     });
   }
 
-  function init() {
-    if (!window.maplibregl) {
-      elements.loading.innerHTML = "<strong>MAP LIBRARY UNAVAILABLE</strong><small>Reload the page to try again.</small>";
+  async function init() {
+    elements.loading.innerHTML = '<span class="loader"></span><strong>CONNECTING TO LEONIDA</strong><small>Loading map engine and world tiles…</small>';
+    try {
+      maplibregl = await loadMapLibrary();
+    } catch (error) {
+      console.error("MapLibre loading failed:", error);
+      elements.loading.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><strong>MAP ENGINE COULD NOT LOAD</strong><small>Both map library CDNs were unreachable. Check your connection and reload.</small>';
+      setStatus("Map engine connection failed");
       return;
     }
     state.map = new maplibregl.Map({
