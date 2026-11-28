@@ -49,7 +49,7 @@
     throw lastError || new Error("MapLibre could not be loaded from the available CDNs.");
   }
 
-  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false };
+  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, currentBoundsKey: null, activeController: null, requestSequence: 0, styleFallbackTried: false, locationLabel: "VICE CITY AREA", geocodeCache: new Map(), lastGeocodeAt: 0, geocodeBusy: false, filterFrame: 0 };
   const $ = (id) => document.getElementById(id);
   const elements = {
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
@@ -93,14 +93,13 @@
   }
 
   function clearMarkers() {
-    state.markers.forEach((marker) => marker.remove());
+    state.markers.forEach((entry) => entry.marker.remove());
     state.markers = [];
   }
 
-  function renderMarkers() {
+  function rebuildMarkers() {
     clearMarkers();
-    const visible = state.places.filter(matchesFilters);
-    visible.forEach((place) => {
+    state.places.forEach((place) => {
       const markerElement = document.createElement("button");
       markerElement.type = "button";
       markerElement.className = `poi-marker ${place.category}`;
@@ -111,13 +110,32 @@
       markerIcon.setAttribute("aria-hidden", "true");
       markerElement.append(markerIcon);
       markerElement.addEventListener("click", (event) => event.stopPropagation());
-      const marker = new maplibregl.Marker({ element: markerElement, anchor: "bottom" })
+      const marker = new maplibregl.Marker({ element: markerElement, anchor: "center" })
         .setLngLat(place.coordinates)
-        .setPopup(new maplibregl.Popup({ offset: 19, closeButton: false }).setDOMContent(makePopup(place)))
+        .setPopup(new maplibregl.Popup({ offset: 18, closeButton: false }).setDOMContent(makePopup(place)))
         .addTo(state.map);
-      state.markers.push(marker);
+      state.markers.push({ id: place.id, place, marker, element: markerElement });
+    });
+  }
+
+  function renderMarkers() {
+    const visible = state.places.filter(matchesFilters);
+    const visibleIds = new Set(visible.map((place) => place.id));
+    state.markers.forEach((entry) => {
+      const isVisible = visibleIds.has(entry.id);
+      entry.element.style.display = isVisible ? "grid" : "none";
+      entry.element.setAttribute("aria-hidden", String(!isVisible));
+      entry.element.tabIndex = isVisible ? 0 : -1;
     });
     renderList(visible);
+  }
+
+  function scheduleFilterRender() {
+    if (state.filterFrame) window.cancelAnimationFrame(state.filterFrame);
+    state.filterFrame = window.requestAnimationFrame(() => {
+      state.filterFrame = 0;
+      renderMarkers();
+    });
   }
 
   function matchesFilters(place) {
@@ -164,11 +182,8 @@
       button.append(icon, copy, arrow);
       button.addEventListener("click", () => {
         state.map.flyTo({ center: place.coordinates, zoom: Math.max(state.map.getZoom(), 15), speed: 1.2 });
-        const marker = state.markers.find((item) => {
-          const point = item.getLngLat();
-          return point.lng === place.coordinates[0] && point.lat === place.coordinates[1];
-        });
-        if (marker) marker.togglePopup();
+        const markerEntry = state.markers.find((entry) => entry.id === place.id);
+        if (markerEntry) markerEntry.marker.togglePopup();
       });
       elements.list.append(button);
     });
@@ -328,6 +343,7 @@
         return { id: `${item.type}-${item.id}`, name: placeName(tags, CATEGORY_META[category].label), category, coordinates: [lon, lat] };
       }).filter(Boolean);
       state.places = incoming;
+      rebuildMarkers();
       state.currentBoundsKey = key;
       renderMarkers();
       setStatus(`${state.places.length} places indexed`);
@@ -392,7 +408,7 @@
     });
     elements.search.addEventListener("input", (event) => {
       state.search = event.target.value.trim().toLowerCase();
-      renderMarkers();
+      scheduleFilterRender();
     });
     elements.search.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
