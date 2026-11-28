@@ -135,3 +135,8 @@ Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
 - **Change:** Rechecked JavaScript syntax, geocoder flow, POI query split, icon font styles, 3D defaults, geolocation fallback and all HTML ID references.
 - **Review:** Confirmed the search field can submit a destination and no obsolete Miami-only locate handler remains.
 - **Verification:** 13/13 pre-write static checks passed; 29 DOM lookups checked. Browser rendering, real geolocation permission, live Nominatim and Overpass requests, and actual 3D tile rendering were not available during this run.
+
+### 3.14 — Preserve searched destination labels and useful city zoom
+- **Change:** Search results now fly to a zoom level based on Nominatim's result type (city, town, state or country). The map readout retains the selected destination label instead of incorrectly replacing every northern-hemisphere result with "VICE CITY AREA".
+- **Review:** The earlier latitude-only label logic mislabeled Berlin as Vice City after map movement; fitting large city bounding boxes could also zoom too far out to show 3D buildings.
+- **Verification:** JavaScript syntax passed; city/country zoom, stable location labels and all static DOM IDs passed review checks.
