@@ -231,18 +231,19 @@
     state.lastFetch = 0;
     state.activeCategory = "all";
     $("category-filters").querySelectorAll(".category-chip").forEach((chip) => chip.classList.toggle("active", chip.dataset.category === "all"));
-    const bounds = result.boundingbox?.map(Number);
-    if (bounds?.length === 4 && bounds.every(Number.isFinite)) {
-      state.map.fitBounds([[bounds[2], bounds[0]], [bounds[3], bounds[1]]], {
-        padding: window.matchMedia("(max-width: 620px)").matches ? 42 : 72,
-        maxZoom: 14.8,
-        duration: 1300,
-        pitch: DEFAULT_PITCH,
-        bearing: DEFAULT_BEARING
-      });
-    } else {
-      state.map.flyTo({ center: [lon, lat], zoom: 14.2, pitch: DEFAULT_PITCH, bearing: DEFAULT_BEARING, speed: 1.15 });
-    }
+    const placeType = result.addresstype || result.type || "";
+    const destinationZoom = placeType === "country" ? 5.8
+      : placeType === "state" ? 7.8
+      : placeType === "city" || placeType === "municipality" ? 13.2
+      : placeType === "town" || placeType === "village" ? 14
+      : 14.4;
+    state.map.flyTo({
+      center: [lon, lat],
+      zoom: destinationZoom,
+      pitch: DEFAULT_PITCH,
+      bearing: DEFAULT_BEARING,
+      speed: 1.15
+    });
     renderMarkers();
     setStatus("Loading places at destination");
     showToast(`Showing ${label}`);
@@ -360,9 +361,7 @@
     const center = state.map.getCenter();
     elements.coordinates.textContent = `${Math.abs(center.lat).toFixed(4)}° ${center.lat >= 0 ? "N" : "S"} / ${Math.abs(center.lng).toFixed(4)}° ${center.lng >= 0 ? "E" : "W"}`;
     elements.zoom.textContent = `ZOOM ${state.map.getZoom().toFixed(1)}`;
-    if (center.lat > 25.6) elements.area.textContent = "VICE CITY AREA";
-    else if (center.lat > 25.1) elements.area.textContent = "GRASSRIVERS AREA";
-    else elements.area.textContent = "LEONIDA KEYS";
+    elements.area.textContent = state.locationLabel;
   }
 
   function bindControls() {
