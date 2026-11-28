@@ -281,6 +281,9 @@
     };
     $("sidebar-toggle").addEventListener("click", () => toggleSidebar(!sidebar.classList.contains("open")));
     $("sidebar-close").addEventListener("click", () => toggleSidebar(false));
+    workspace.addEventListener("click", (event) => {
+      if (event.target === workspace && sidebar.classList.contains("open")) toggleSidebar(false);
+    });
     $("map").addEventListener("click", () => {
       if (window.matchMedia("(max-width: 620px)").matches && sidebar.classList.contains("open")) toggleSidebar(false);
     });
