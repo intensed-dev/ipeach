@@ -23,7 +23,7 @@
     { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
     { name: "AMBROSIA", coordinates: [-80.35, 26.42] }
   ];
-  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set(), activeController: null, requestSequence: 0 };
+  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set(), activeController: null, requestSequence: 0, styleFallbackTried: false };
   const $ = (id) => document.getElementById(id);
   const elements = {
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
@@ -304,6 +304,12 @@
       state.requestTimer = window.setTimeout(() => loadPlaces(false), 900);
     });
     state.map.on("error", (event) => {
+      if (!state.styleFallbackTried && event.error && !state.map.isStyleLoaded()) {
+        state.styleFallbackTried = true;
+        state.map.setStyle(MAP_STYLES.summer);
+        showToast("Switching to the alternate map style…");
+        return;
+      }
       if (event.error) console.warn("Map resource error:", event.error.message);
     });
     bindControls();
