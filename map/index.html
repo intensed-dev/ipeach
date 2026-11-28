@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="stylesheet" href="./styles.css">
-  <script defer src="https://unpkg.com/maplibre-gl@6.16.0/dist/maplibre-gl.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -33,7 +33,7 @@
       <aside class="sidebar" id="sidebar">
         <div class="sidebar-heading">
           <div><p class="eyebrow">THE SUNSHINE STATE</p><h1>Find your<br><em>next destination.</em></h1></div>
-          <span class="heading-stamp">VC<br><small>305</small></span>
+          <div class="heading-actions"><span class="heading-stamp">VC<br><small>305</small></span><button class="sidebar-close" id="sidebar-close" type="button" aria-label="Close places panel"><i class="fa-solid fa-xmark"></i></button></div>
         </div>
 
         <label class="search-box" for="place-search">
