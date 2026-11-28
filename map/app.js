@@ -1,0 +1,288 @@
+(() => {
+  "use strict";
+
+  const MAP_STYLES = {
+    dark: "https://styles.maptoolkit.org/dark.json",
+    summer: "https://styles.maptoolkit.org/summer.json",
+    street: "https://styles.maptoolkit.org/street.json"
+  };
+  const DEFAULT_CENTER = [-80.1918, 25.7617];
+  const CATEGORY_META = {
+    food: { label: "Food & cafés", icon: "fa-utensils" },
+    clothing: { label: "Clothing", icon: "fa-shirt" },
+    fuel: { label: "Fuel stop", icon: "fa-gas-pump" },
+    auto: { label: "Auto shop", icon: "fa-wrench" },
+    nightlife: { label: "Nightlife", icon: "fa-martini-glass" },
+    sights: { label: "Landmark", icon: "fa-camera" }
+  };
+  const REGION_LABELS = [
+    { name: "VICE CITY", coordinates: [-80.1918, 25.7617] },
+    { name: "PORT GELLHORN", coordinates: [-80.875, 26.15] },
+    { name: "GRASSRIVERS", coordinates: [-80.58, 25.43] },
+    { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
+    { name: "AM BROSIA", coordinates: [-80.35, 26.42] }
+  ];
+  const state = { map: null, markers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set() };
+  const $ = (id) => document.getElementById(id);
+  const elements = {
+    list: $("places-list"), count: $("places-count"), search: $("place-search"),
+    loading: $("map-loading"), toast: $("map-toast"), status: $("data-status"),
+    coordinates: $("coordinate-readout"), zoom: $("zoom-readout"), area: $("map-area")
+  };
+
+  function showToast(message) {
+    elements.toast.textContent = message;
+    elements.toast.classList.add("visible");
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(() => elements.toast.classList.remove("visible"), 2800);
+  }
+
+  function setStatus(message) { elements.status.textContent = message.toUpperCase(); }
+
+  function classify(tags = {}) {
+    if (tags.shop === "clothes" || tags.shop === "fashion") return "clothing";
+    if (tags.amenity === "fuel") return "fuel";
+    if (tags.amenity === "car_repair" || tags.shop === "car_repair" || tags.amenity === "car_wash") return "auto";
+    if (tags.amenity === "nightclub" || tags.amenity === "bar") return "nightlife";
+    if (tags.tourism === "attraction" || tags.tourism === "museum" || tags.tourism === "viewpoint") return "sights";
+    if (["restaurant", "cafe", "fast_food", "food_court"].includes(tags.amenity)) return "food";
+    return null;
+  }
+
+  function placeName(tags, fallback) {
+    return tags.name || tags.brand || tags.operator || fallback;
+  }
+
+  function makePopup(place) {
+    const wrapper = document.createElement("div");
+    const title = document.createElement("div");
+    const meta = document.createElement("div");
+    title.className = "popup-title";
+    meta.className = "popup-meta";
+    title.textContent = place.name;
+    meta.textContent = CATEGORY_META[place.category].label;
+    wrapper.append(title, meta);
+    return wrapper;
+  }
+
+  function clearMarkers() {
+    state.markers.forEach((marker) => marker.remove());
+    state.markers = [];
+  }
+
+  function renderMarkers() {
+    clearMarkers();
+    const visible = state.places.filter(matchesFilters);
+    visible.forEach((place) => {
+      const markerElement = document.createElement("button");
+      markerElement.type = "button";
+      markerElement.className = `poi-marker ${place.category}`;
+      markerElement.setAttribute("aria-label", `${place.name}, ${CATEGORY_META[place.category].label}`);
+      markerElement.innerHTML = `<i class="fa-solid ${CATEGORY_META[place.category].icon}" aria-hidden="true"></i>`;
+      markerElement.addEventListener("click", (event) => event.stopPropagation());
+      const marker = new maplibregl.Marker({ element: markerElement, anchor: "bottom" })
+        .setLngLat(place.coordinates)
+        .setPopup(new maplibregl.Popup({ offset: 19, closeButton: false }).setDOMContent(makePopup(place)))
+        .addTo(state.map);
+      state.markers.push(marker);
+    });
+    renderList(visible);
+  }
+
+  function matchesFilters(place) {
+    const categoryMatch = state.activeCategory === "all" || place.category === state.activeCategory;
+    const searchMatch = !state.search || `${place.name} ${CATEGORY_META[place.category].label}`.toLowerCase().includes(state.search);
+    return categoryMatch && searchMatch;
+  }
+
+  function renderList(visible) {
+    elements.list.replaceChildren();
+    elements.count.textContent = `${visible.length} FOUND`;
+    if (!visible.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      const icon = document.createElement("i");
+      icon.className = "fa-solid fa-map-location-dot";
+      const title = document.createElement("strong");
+      title.textContent = state.places.length ? "No matching places" : "No places loaded yet";
+      const detail = document.createElement("span");
+      detail.textContent = state.places.length ? "Try another filter or search." : "Zoom in and refresh places in view.";
+      empty.append(icon, title, detail);
+      elements.list.append(empty);
+      return;
+    }
+    visible.slice(0, 100).forEach((place) => {
+      const button = document.createElement("button");
+      button.className = "place-item";
+      button.type = "button";
+      const icon = document.createElement("span");
+      icon.className = "place-icon";
+      icon.innerHTML = `<i class="fa-solid ${CATEGORY_META[place.category].icon}" aria-hidden="true"></i>`;
+      const copy = document.createElement("span");
+      copy.className = "place-copy";
+      const name = document.createElement("strong");
+      const category = document.createElement("small");
+      name.textContent = place.name;
+      category.textContent = CATEGORY_META[place.category].label;
+      copy.append(name, category);
+      const arrow = document.createElement("i");
+      arrow.className = "fa-solid fa-arrow-up-right-from-square place-arrow";
+      button.append(icon, copy, arrow);
+      button.addEventListener("click", () => {
+        state.map.flyTo({ center: place.coordinates, zoom: Math.max(state.map.getZoom(), 15), speed: 1.2 });
+        const marker = state.markers.find((item) => {
+          const point = item.getLngLat();
+          return point.lng === place.coordinates[0] && point.lat === place.coordinates[1];
+        });
+        if (marker) marker.togglePopup();
+      });
+      elements.list.append(button);
+    });
+  }
+
+  function boundsKey() {
+    const bounds = state.map.getBounds();
+    return [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()]
+      .map((value) => value.toFixed(2)).join(",");
+  }
+
+  async function loadPlaces(force = false) {
+    if (!state.map) return;
+    if (state.map.getZoom() < 11) {
+      setStatus("Zoom in to load nearby places");
+      return;
+    }
+    const key = boundsKey();
+    if (!force && state.loadedBounds.has(key)) return;
+    const now = Date.now();
+    if (now - state.lastFetch < 3500 && !force) return;
+    state.lastFetch = now;
+    setStatus("Searching OpenStreetMap");
+    $("refresh-places").disabled = true;
+    const bounds = state.map.getBounds();
+    const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()].join(",");
+    const query = `[out:json][timeout:20];(nwr["amenity"~"restaurant|cafe|fast_food|food_court|bar|nightclub|fuel|car_repair|car_wash"](${bbox});nwr["shop"~"clothes|fashion|car_repair"](${bbox});nwr["tourism"~"attraction|museum|viewpoint"](${bbox}););out center tags 200;`;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 24000);
+    try {
+      const response = await fetch("https://overpass-api.de/api/interpreter", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`Overpass returned ${response.status}`);
+      const data = await response.json();
+      const incoming = (data.elements || []).map((item) => {
+        const tags = item.tags || {};
+        const category = classify(tags);
+        const lat = item.lat ?? item.center?.lat;
+        const lon = item.lon ?? item.center?.lon;
+        if (!category || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+        return { id: `${item.type}-${item.id}`, name: placeName(tags, CATEGORY_META[category].label), category, coordinates: [lon, lat] };
+      }).filter(Boolean);
+      const merged = new Map(state.places.map((place) => [place.id, place]));
+      incoming.forEach((place) => merged.set(place.id, place));
+      state.places = Array.from(merged.values());
+      state.loadedBounds.add(key);
+      renderMarkers();
+      setStatus(`${state.places.length} places indexed`);
+      if (!incoming.length) showToast("No tagged places in this view. Try zooming out slightly.");
+    } catch (error) {
+      setStatus("Place search unavailable");
+      showToast(error.name === "AbortError" ? "Place search timed out. Try again shortly." : "Could not reach OpenStreetMap places right now.");
+    } finally {
+      window.clearTimeout(timeout);
+      $("refresh-places").disabled = false;
+    }
+  }
+
+  function addRegionLabels() {
+    REGION_LABELS.forEach((region) => {
+      const label = document.createElement("div");
+      label.className = "region-label";
+      label.textContent = region.name;
+      const marker = new maplibregl.Marker({ element: label, anchor: "center" })
+        .setLngLat(region.coordinates).addTo(state.map);
+      state.markers.push(marker);
+    });
+  }
+
+  function updateReadouts() {
+    const center = state.map.getCenter();
+    elements.coordinates.textContent = `${Math.abs(center.lat).toFixed(4)}° ${center.lat >= 0 ? "N" : "S"} / ${Math.abs(center.lng).toFixed(4)}° ${center.lng >= 0 ? "E" : "W"}`;
+    elements.zoom.textContent = `ZOOM ${state.map.getZoom().toFixed(1)}`;
+    if (center.lat > 25.6) elements.area.textContent = "VICE CITY AREA";
+    else if (center.lat > 25.1) elements.area.textContent = "GRASSRIVERS AREA";
+    else elements.area.textContent = "LEONIDA KEYS";
+  }
+
+  function bindControls() {
+    $("zoom-in").addEventListener("click", () => state.map.zoomIn());
+    $("zoom-out").addEventListener("click", () => state.map.zoomOut());
+    $("reset-bearing").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0 }));
+    $("locate-button").addEventListener("click", () => state.map.flyTo({ center: DEFAULT_CENTER, zoom: 11.5, bearing: 0, pitch: 0 }));
+    $("refresh-places").addEventListener("click", () => loadPlaces(true));
+    $("sidebar-toggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+    $("map-style").addEventListener("change", (event) => {
+      const style = MAP_STYLES[event.target.value];
+      state.map.setStyle(style);
+      showToast(`${event.target.options[event.target.selectedIndex].text} selected`);
+    });
+    elements.search.addEventListener("input", (event) => {
+      state.search = event.target.value.trim().toLowerCase();
+      renderMarkers();
+    });
+    $("category-filters").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      state.activeCategory = button.dataset.category;
+      $("category-filters").querySelectorAll(".category-chip").forEach((chip) => chip.classList.toggle("active", chip === button));
+      renderMarkers();
+    });
+    document.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        elements.search.focus();
+      }
+      if (event.key === "Escape") elements.search.blur();
+    });
+  }
+
+  function init() {
+    if (!window.maplibregl) {
+      elements.loading.innerHTML = "<strong>MAP LIBRARY UNAVAILABLE</strong><small>Reload the page to try again.</small>";
+      return;
+    }
+    state.map = new maplibregl.Map({
+      container: "map",
+      style: MAP_STYLES.dark,
+      center: DEFAULT_CENTER,
+      zoom: 11.2,
+      minZoom: 8,
+      maxZoom: 19,
+      pitch: 0,
+      attributionControl: false,
+      renderWorldCopies: false
+    });
+    state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    state.map.on("load", () => {
+      elements.loading.classList.add("hidden");
+      addRegionLabels();
+      updateReadouts();
+      loadPlaces(true);
+    });
+    state.map.on("moveend", () => {
+      updateReadouts();
+      window.clearTimeout(state.requestTimer);
+      state.requestTimer = window.setTimeout(() => loadPlaces(false), 900);
+    });
+    state.map.on("error", (event) => {
+      if (event.error) console.warn("Map resource error:", event.error.message);
+    });
+    bindControls();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
