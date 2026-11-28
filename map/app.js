@@ -7,6 +7,7 @@
     street: "https://styles.maptoolkit.org/street.json"
   };
   const DEFAULT_CENTER = [-80.1918, 25.7617];
+  const OVERVIEW_CENTER = [-80.62, 25.62];
   const OVERPASS_ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   const CATEGORY_META = {
     food: { label: "Food & cafés", icon: "fa-utensils" },
@@ -155,7 +156,7 @@
 
   async function loadPlaces(force = false) {
     if (!state.map) return;
-    if (state.map.getZoom() < 11) {
+    if (state.map.getZoom() < 9.5) {
       setStatus("Zoom in to load nearby places");
       return;
     }
@@ -284,9 +285,9 @@
     state.map = new maplibregl.Map({
       container: "map",
       style: MAP_STYLES.dark,
-      center: DEFAULT_CENTER,
-      zoom: 11.2,
-      minZoom: 8,
+      center: OVERVIEW_CENTER,
+      zoom: 8.8,
+      minZoom: 7,
       maxZoom: 19,
       pitch: 0,
       attributionControl: false,
