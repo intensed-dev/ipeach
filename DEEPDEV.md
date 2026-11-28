@@ -63,3 +63,8 @@ Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
 - **Change:** README documents ES-module CDN loading, fallback behavior, and mobile interaction modes.
 - **Review:** Rechecked HTML references, JavaScript syntax, CSS breakpoints, and obsolete global-loader references.
 - **Verification:** 13/13 static checks passed. No package build is configured or required. Browser rendering, live CDN fetch, and live map tile rendering were not available in this run.
+
+### 2.13 — Correct backdrop dismissal targeting
+- **Change:** Added a workspace-level click handler so tapping the dimmed backdrop closes the mobile places sheet; the map-canvas dismissal remains as a second path.
+- **Review:** The backdrop is a pseudo-element above the map, so a map-only click handler could not reliably receive backdrop taps.
+- **Verification:** JavaScript syntax passed; all 27 static DOM lookups resolve to existing HTML IDs; backdrop, map-tap, and ESM loader checks passed.
