@@ -1,0 +1,137 @@
+# DEEPDEV — iPeach Maps
+
+Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
+
+## Prompt 2 — Mobile optimization and MapLibre loading
+
+### 2.1 — Diagnose the MapLibre loader
+- **Change:** Identified that MapLibre GL JS v6 is distributed as an ES module; the previous page expected a classic-script global (`window.maplibregl`).
+- **Review:** The old global-variable check was incompatible with the v6 CDN distribution.
+- **Verification:** Compared implementation against official MapLibre CDN instructions and Maptoolkit's minimum-version guidance.
+
+### 2.2 — Replace the classic-script dependency
+- **Change:** Removed the obsolete `maplibre-gl.js` script tag and added a dynamic ES-module loader for pinned v6.16.0.
+- **Review:** The module's `Map`, `Marker`, and `Popup` exports are validated before initialization.
+- **Verification:** JavaScript syntax parsed in V8; static checks confirm dynamic import and required exports.
+
+### 2.3 — Add a second CDN path
+- **Change:** jsDelivr is the primary module and stylesheet source; UNPKG is the fallback module and stylesheet source.
+- **Review:** A failed primary import no longer prevents trying the second CDN.
+- **Verification:** Static checks confirm both pinned module URLs and both CSS links. Live CDN failover was not browser-tested.
+
+### 2.4 — Improve map loading feedback
+- **Change:** The loading panel remains visible while the module is imported and the map engine initializes; the terminal error explains that both CDN sources failed.
+- **Review:** Successful imports never show the former `MAP LIBRARY UNAVAILABLE` message.
+- **Verification:** Static checks confirm the obsolete message and global dependency are absent.
+
+### 2.5 — Convert the mobile places panel to a bottom sheet
+- **Change:** Portrait phone layouts now use a full-width bottom sheet with a drag-handle visual, rounded top corners, and bounded dynamic viewport height.
+- **Review:** The map remains visible behind the panel and the sheet does not consume the full horizontal map area.
+- **Verification:** CSS contract checks confirm the bottom-sheet transform and dynamic viewport sizing.
+
+### 2.6 — Add mobile dismissal and backdrop behavior
+- **Change:** Added a dedicated close button, dimmed backdrop, map-tap dismissal, and Escape-key dismissal. The toggle's `aria-expanded` state stays synchronized.
+- **Review:** The panel can be opened and closed without relying on the desktop sidebar interaction.
+- **Verification:** Static checks confirm all dismissal handlers and state attributes.
+
+### 2.7 — Increase touch target sizes
+- **Change:** Enlarged mobile map controls, category chips, list rows, refresh control, and POI markers.
+- **Review:** Touch targets are more forgiving on narrow screens while retaining desktop dimensions.
+- **Verification:** CSS checks confirm 40px controls and 48px place rows.
+
+### 2.8 — Respect mobile safe areas
+- **Change:** Added safe-area insets for the top bar, sidebar, footer, and map credits.
+- **Review:** Layout accounts for notches, rounded screen corners, and home-indicator areas.
+- **Verification:** CSS checks confirm safe-area inset rules.
+
+### 2.9 — Add compact landscape behavior
+- **Change:** Short landscape screens use a left-side overlay panel instead of the portrait bottom sheet.
+- **Review:** This prevents a bottom sheet from obscuring most of the usable map height.
+- **Verification:** CSS checks confirm the landscape/short-viewport media query.
+
+### 2.10 — Refine narrow-screen map overlays
+- **Change:** Repositioned map tools, constrained style selector and credits, and adjusted status text for narrow devices.
+- **Review:** Overlay elements have explicit width constraints at 320–380px.
+- **Verification:** CSS checks confirm narrow-screen breakpoints and constrained controls.
+
+### 2.11 — Preserve accessibility and reduced-motion preferences
+- **Change:** Kept visible focus styling, accessible close labels, live status output, and reduced-motion overrides for the new sheet.
+- **Review:** Mobile interaction retains keyboard dismissal and focus visibility.
+- **Verification:** Static checks confirm reduced-motion rules and Escape handling.
+
+### 2.12 — Update project documentation and final review
+- **Change:** README documents ES-module CDN loading, fallback behavior, and mobile interaction modes.
+- **Review:** Rechecked HTML references, JavaScript syntax, CSS breakpoints, and obsolete global-loader references.
+- **Verification:** 13/13 static checks passed. No package build is configured or required. Browser rendering, live CDN fetch, and live map tile rendering were not available in this run.
+
+### 2.13 — Correct backdrop dismissal targeting
+- **Change:** Added a workspace-level click handler so tapping the dimmed backdrop closes the mobile places sheet; the map-canvas dismissal remains as a second path.
+- **Review:** The backdrop is a pseudo-element above the map, so a map-only click handler could not reliably receive backdrop taps.
+- **Verification:** JavaScript syntax passed; all 27 static DOM lookups resolve to existing HTML IDs; backdrop, map-tap, and ESM loader checks passed.
+
+## Prompt 3 — POI icons, worldwide search, 3D and live location
+
+### 3.1 — Add a Font Awesome CDN fallback
+- **Change:** Added jsDelivr's Font Awesome Free stylesheet as a second source beside cdnjs.
+- **Review:** If one stylesheet host fails, the other can still provide the icon font.
+- **Verification:** Both stylesheet links are present in the HTML.
+
+### 3.2 — Harden POI icon font rendering
+- **Change:** Explicitly set the Font Awesome 6/5 Free font family and solid weight for POI and list glyphs.
+- **Review:** Marker glyphs no longer depend solely on inherited font styling.
+- **Verification:** CSS checks confirm explicit family, weight and food marker rules.
+
+### 3.3 — Improve food marker affordance
+- **Change:** Added a dedicated food glyph sizing rule and marker title text for screen readers and pointer hover.
+- **Review:** Food POIs use the existing utensils glyph with a visible title/accessible name.
+- **Verification:** HTML/JS/CSS static assertions passed.
+
+### 3.4 — Prioritize restaurant results in Overpass
+- **Change:** Restaurant, café, fast-food, food-court, ice-cream, biergarten and bakery features are queried separately with their own 350-result cap. Other POIs receive a separate 350-result query.
+- **Review:** A combined 200-result cap could crowd food places out in dense urban areas.
+- **Verification:** Query string and classification checks passed. Live Overpass response was not tested.
+
+### 3.5 — Add worldwide geocoding
+- **Change:** Added Nominatim search for city/address queries and fit-to-result bounds, including fallback to a center/zoom when bounds are missing.
+- **Review:** Search now changes the actual map location rather than only filtering the currently loaded POIs.
+- **Verification:** Static checks confirm endpoint, search flow and coordinate validation.
+
+### 3.6 — Submit search only on Enter
+- **Change:** Added Enter-key submission to the existing search field; local POI filtering remains available while typing.
+- **Review:** No autocomplete requests are sent to the public Nominatim service.
+- **Verification:** Event-handler checks passed.
+
+### 3.7 — Make the 3D map the default
+- **Change:** Defaulted to Maptoolkit Street style with a 60° pitch, -17.6° bearing and a city-level starting zoom. Reset orientation preserves the 3D camera.
+- **Review:** Street and Summer styles support Maptoolkit's built-in 3D scene; Dark remains optional.
+- **Verification:** Default style, pitch, bearing and reset checks passed. Actual 3D tile rendering was not browser-tested.
+
+### 3.8 — Reload POIs after moving to a search result
+- **Change:** Reset the visible-bounds cache and fetch throttle when a geocoded destination is selected.
+- **Review:** Old results from Vice City must not block a fresh query for Berlin or another city.
+- **Verification:** Static state-reset checks passed; live Overpass requests were not tested.
+
+### 3.9 — Add one-shot device geolocation
+- **Change:** Request browser geolocation once on map load and from the location button. The app uses the coordinates only for map centering; denial or failure leaves Vice City as fallback.
+- **Review:** No continuous tracking or persistent storage is used.
+- **Verification:** Static checks confirm success and fallback paths. Actual permission behavior requires a browser/device test.
+
+### 3.10 — Update map labels and controls
+- **Change:** Updated location button text, search hint, style selector, destination label and 3D orientation control.
+- **Review:** UI now describes global search, current location and 3D view rather than only Miami.
+- **Verification:** DOM references and labels checked.
+
+### 3.11 — Document geocoder policy and data handling
+- **Change:** README documents Nominatim attribution, explicit-submit-only searches, in-session cache, request throttling, geolocation and no-storage behavior.
+- **Review:** Public Nominatim has a strict usage policy; the implementation avoids autocomplete and throttles uncached searches.
+- **Verification:** Documentation checks passed.
+
+### 3.12 — Move the development log into the map project
+- **Change:** This log is now stored at `map/DEEPDEV.md`; the former root-level `DEEPDEV.md` is removed.
+- **Review:** Prompt history stays alongside the project it describes.
+- **Verification:** The new file is created and the old path is deleted after successful creation.
+
+### 3.13 — Final static review
+- **Change:** Rechecked JavaScript syntax, geocoder flow, POI query split, icon font styles, 3D defaults, geolocation fallback and all HTML ID references.
+- **Review:** Confirmed the search field can submit a destination and no obsolete Miami-only locate handler remains.
+- **Verification:** 13/13 pre-write static checks passed; 29 DOM lookups checked. Browser rendering, real geolocation permission, live Nominatim and Overpass requests, and actual 3D tile rendering were not available during this run.
