@@ -246,3 +246,9 @@ Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
 - **Change:** Rechecked source/layer lifecycle, image registration, zoom interpolation, style replacement recovery, popups, footer binding and version checksum inputs.
 - **Review:** The release ID is calculated from canonical source files with version placeholders normalized to avoid a self-referential hash.
 - **Verification:** JavaScript syntax, HTML IDs, native layer contracts and checksum reproducibility are checked after GitHub writes. Live map rendering and touch/zoom behavior still require browser/device testing.
+
+
+### 4.11 — Prevent duplicate interaction listeners after style changes
+- **Change:** Bind native POI click and hover listeners only once, even though the source, sprites and layer are recreated after a map style change.
+- **Review:** Re-registering delegated layer listeners on every style reload could invoke the same popup handler multiple times.
+- **Verification:** Static check confirms listener registration is guarded by a persistent state flag.
