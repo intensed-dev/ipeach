@@ -23,7 +23,7 @@
     { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
     { name: "AMBROSIA", coordinates: [-80.35, 26.42] }
   ];
-  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set() };
+  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set(), activeController: null, requestSequence: 0 };
   const $ = (id) => document.getElementById(id);
   const elements = {
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
@@ -169,7 +169,10 @@
     const bounds = state.map.getBounds();
     const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()].join(",");
     const query = `[out:json][timeout:20];(nwr["amenity"~"restaurant|cafe|fast_food|food_court|bar|nightclub|fuel|car_repair|car_wash"](${bbox});nwr["shop"~"clothes|fashion|car_repair"](${bbox});nwr["tourism"~"attraction|museum|viewpoint"](${bbox}););out center tags 200;`;
+    if (state.activeController) state.activeController.abort();
     const controller = new AbortController();
+    state.activeController = controller;
+    const requestId = ++state.requestSequence;
     const timeout = window.setTimeout(() => controller.abort(), 24000);
     try {
       let response = null;
@@ -192,6 +195,7 @@
       }
       if (!response) throw lastError || new Error("No Overpass endpoint responded");
       const data = await response.json();
+      if (requestId !== state.requestSequence) return;
       const incoming = (data.elements || []).map((item) => {
         const tags = item.tags || {};
         const category = classify(tags);
@@ -208,11 +212,15 @@
       setStatus(`${state.places.length} places indexed`);
       if (!incoming.length) showToast("No tagged places in this view. Try zooming out slightly.");
     } catch (error) {
+      if (requestId !== state.requestSequence) return;
       setStatus("Place search unavailable");
       showToast(error.name === "AbortError" ? "Place search timed out. Try again shortly." : "Could not reach OpenStreetMap places right now.");
     } finally {
       window.clearTimeout(timeout);
-      $("refresh-places").disabled = false;
+      if (requestId === state.requestSequence) {
+        state.activeController = null;
+        $("refresh-places").disabled = false;
+      }
     }
   }
 
