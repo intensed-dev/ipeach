@@ -229,6 +229,7 @@
     REGION_LABELS.forEach((region) => {
       const label = document.createElement("div");
       label.className = "region-label";
+      label.setAttribute("aria-hidden", "true");
       label.textContent = region.name;
       const marker = new maplibregl.Marker({ element: label, anchor: "center" })
         .setLngLat(region.coordinates).addTo(state.map);
@@ -251,7 +252,11 @@
     $("reset-bearing").addEventListener("click", () => state.map.easeTo({ bearing: 0, pitch: 0 }));
     $("locate-button").addEventListener("click", () => state.map.flyTo({ center: DEFAULT_CENTER, zoom: 11.5, bearing: 0, pitch: 0 }));
     $("refresh-places").addEventListener("click", () => loadPlaces(true));
-    $("sidebar-toggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
+    $("sidebar-toggle").addEventListener("click", () => {
+      const sidebar = $("sidebar");
+      const isOpen = sidebar.classList.toggle("open");
+      $("sidebar-toggle").setAttribute("aria-expanded", String(isOpen));
+    });
     $("map-style").addEventListener("change", (event) => {
       const style = MAP_STYLES[event.target.value];
       state.map.setStyle(style);
