@@ -20,9 +20,9 @@
     { name: "PORT GELLHORN", coordinates: [-80.875, 26.15] },
     { name: "GRASSRIVERS", coordinates: [-80.58, 25.43] },
     { name: "LEONIDA KEYS", coordinates: [-80.52, 24.9] },
-    { name: "AM BROSIA", coordinates: [-80.35, 26.42] }
+    { name: "AMBROSIA", coordinates: [-80.35, 26.42] }
   ];
-  const state = { map: null, markers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set() };
+  const state = { map: null, markers: [], regionMarkers: [], places: [], activeCategory: "all", search: "", lastFetch: 0, requestTimer: null, toastTimer: null, loadedBounds: new Set() };
   const $ = (id) => document.getElementById(id);
   const elements = {
     list: $("places-list"), count: $("places-count"), search: $("place-search"),
@@ -78,7 +78,10 @@
       markerElement.type = "button";
       markerElement.className = `poi-marker ${place.category}`;
       markerElement.setAttribute("aria-label", `${place.name}, ${CATEGORY_META[place.category].label}`);
-      markerElement.innerHTML = `<i class="fa-solid ${CATEGORY_META[place.category].icon}" aria-hidden="true"></i>`;
+      const markerIcon = document.createElement("i");
+      markerIcon.className = `fa-solid ${CATEGORY_META[place.category].icon}`;
+      markerIcon.setAttribute("aria-hidden", "true");
+      markerElement.append(markerIcon);
       markerElement.addEventListener("click", (event) => event.stopPropagation());
       const marker = new maplibregl.Marker({ element: markerElement, anchor: "bottom" })
         .setLngLat(place.coordinates)
@@ -117,7 +120,10 @@
       button.type = "button";
       const icon = document.createElement("span");
       icon.className = "place-icon";
-      icon.innerHTML = `<i class="fa-solid ${CATEGORY_META[place.category].icon}" aria-hidden="true"></i>`;
+      const iconGlyph = document.createElement("i");
+      iconGlyph.className = `fa-solid ${CATEGORY_META[place.category].icon}`;
+      iconGlyph.setAttribute("aria-hidden", "true");
+      icon.append(iconGlyph);
       const copy = document.createElement("span");
       copy.className = "place-copy";
       const name = document.createElement("strong");
@@ -204,7 +210,7 @@
       label.textContent = region.name;
       const marker = new maplibregl.Marker({ element: label, anchor: "center" })
         .setLngLat(region.coordinates).addTo(state.map);
-      state.markers.push(marker);
+      state.regionMarkers.push(marker);
     });
   }
 
@@ -265,7 +271,6 @@
       attributionControl: false,
       renderWorldCopies: false
     });
-    state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     state.map.on("load", () => {
       elements.loading.classList.add("hidden");
       addRegionLabels();
