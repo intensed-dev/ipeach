@@ -193,3 +193,56 @@ Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
 - **Change:** Rechecked marker lifecycle, list-to-marker lookup, filter scheduling, CSS category palette, mobile sheet states and project documentation.
 - **Review:** Filtering must not create duplicate markers, and list selection must still open the matching POI popup.
 - **Verification:** JavaScript syntax and static contracts are checked after the GitHub updates. Browser animation smoothness and live map rendering still require a real-device test.
+
+
+## Prompt 5 — Release identity and native map POI rendering
+
+### 4.1 — Diagnose DOM marker desynchronization
+- **Change:** Identified that POIs were rendered as independent HTML MapLibre Marker elements.
+- **Review:** DOM markers are separate overlay nodes; their rendering and fixed CSS dimensions did not provide the requested map-native scaling behavior.
+- **Verification:** Confirmed the old implementation created one DOM Marker per place and styled marker dimensions in CSS.
+
+### 4.2 — Replace DOM markers with a GeoJSON source
+- **Change:** POIs now live in a single MapLibre GeoJSON source and are drawn by a native symbol layer.
+- **Review:** The map renderer now owns coordinate projection, placement, redraw and zoom transforms.
+- **Verification:** Static checks confirm the source and symbol layer are created and updated from the current place collection.
+
+### 4.3 — Draw category icon sprites for the map renderer
+- **Change:** Added six canvas-generated sprites with category-colored rounded-square backgrounds and dark vector glyphs.
+- **Review:** This removes the map's dependency on HTML overlays and Font Awesome font loading for map pins.
+- **Verification:** Each category image is registered with MapLibre at pixel ratio 2 and reused by the symbol layer.
+
+### 4.4 — Scale POI symbols with map zoom
+- **Change:** Added a continuous zoom interpolation for native symbol icon size, from compact neighborhood-scale markers to larger close-up markers.
+- **Review:** Marker size now follows the map camera rather than remaining a fixed CSS pixel size.
+- **Verification:** The symbol layer's icon-size layout property uses a linear zoom interpolation with four stops.
+
+### 4.5 — Keep POI interactions and filters on the native layer
+- **Change:** Search/category filtering updates GeoJSON source data; map clicks resolve feature IDs to the existing place record and open a popup.
+- **Review:** No marker DOM tree is created or destroyed during filtering or map movement.
+- **Verification:** Static checks confirm source updates, layer click handling, cursor affordance and list-to-popup behavior.
+
+### 4.6 — Restore POI symbols after map style changes
+- **Change:** Re-adds sprite images, source and symbol layer after each MapLibre style load, then repopulates current POIs.
+- **Review:** MapLibre removes custom sources/layers when a style is replaced; the app must restore them explicitly.
+- **Verification:** Both initial map load and style.load invoke the idempotent layer setup routine.
+
+### 4.7 — Introduce compact release identifiers
+- **Change:** Added the NNN-HHHH version format: monotonic three-digit release sequence plus four-digit FNV-1a checksum.
+- **Review:** This is intentionally distinct from semantic major.minor.patch versioning and provides a compact build identity.
+- **Verification:** VERSIONING.md documents the canonical hash inputs, normalization rule, increment rule and release history.
+
+### 4.8 — Replace the live-data footer label
+- **Change:** The status bar now displays the current iPeach release identifier instead of MAP DATA LIVE.
+- **Review:** The version is populated from the same SITE_VERSION constant used for the app release.
+- **Verification:** HTML contains the version target and app initialization assigns the release ID.
+
+### 4.9 — Remove obsolete DOM marker styling
+- **Change:** Removed POI DOM marker sizing and category CSS that no longer applies to native map symbols.
+- **Review:** Prevents stale CSS from implying or accidentally reviving the old marker approach; list icons remain styled independently.
+- **Verification:** No active .poi-marker style rules are required by the map renderer.
+
+### 4.10 — Final implementation review
+- **Change:** Rechecked source/layer lifecycle, image registration, zoom interpolation, style replacement recovery, popups, footer binding and version checksum inputs.
+- **Review:** The release ID is calculated from canonical source files with version placeholders normalized to avoid a self-referential hash.
+- **Verification:** JavaScript syntax, HTML IDs, native layer contracts and checksum reproducibility are checked after GitHub writes. Live map rendering and touch/zoom behavior still require browser/device testing.
