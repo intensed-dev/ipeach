@@ -7,6 +7,7 @@
     street: "https://styles.maptoolkit.org/street.json"
   };
   const DEFAULT_CENTER = [-80.1918, 25.7617];
+  const OVERPASS_ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
   const CATEGORY_META = {
     food: { label: "Food & cafés", icon: "fa-utensils" },
     clothing: { label: "Clothing", icon: "fa-shirt" },
@@ -171,13 +172,25 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 24000);
     try {
-      const response = await fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error(`Overpass returned ${response.status}`);
+      let response = null;
+      let lastError = null;
+      for (const endpoint of OVERPASS_ENDPOINTS) {
+        try {
+          const candidate = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+            body: `data=${encodeURIComponent(query)}`,
+            signal: controller.signal
+          });
+          if (!candidate.ok) throw new Error(`Overpass returned ${candidate.status}`);
+          response = candidate;
+          break;
+        } catch (error) {
+          lastError = error;
+          if (controller.signal.aborted) throw error;
+        }
+      }
+      if (!response) throw lastError || new Error("No Overpass endpoint responded");
       const data = await response.json();
       const incoming = (data.elements || []).map((item) => {
         const tags = item.tags || {};
