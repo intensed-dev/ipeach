@@ -140,3 +140,56 @@ Change log for iterative development. Version format: `PROMPT.WIEDERHOLUNG`.
 - **Change:** Search results now fly to a zoom level based on Nominatim's result type (city, town, state or country). The map readout retains the selected destination label instead of incorrectly replacing every northern-hemisphere result with "VICE CITY AREA".
 - **Review:** The earlier latitude-only label logic mislabeled Berlin as Vice City after map movement; fitting large city bounding boxes could also zoom too far out to show 3D buildings.
 - **Verification:** JavaScript syntax passed; city/country zoom, stable location labels and all static DOM IDs passed review checks.
+
+
+## Prompt 4 — Mobile responsiveness and map POI marker redesign
+
+### 3.15 — Keep map marker instances between searches
+- **Change:** Split marker creation from marker filtering. Existing map markers are retained while the search/category filter changes.
+- **Review:** The previous input handler removed and re-created every MapLibre DOM marker on every keystroke, which was unnecessarily expensive on phones.
+- **Verification:** Marker creation is isolated in rebuildMarkers(); filtering only toggles existing elements.
+
+### 3.16 — Batch live search rendering to animation frames
+- **Change:** Search input schedules one filter/list update per animation frame and cancels superseded pending updates.
+- **Review:** Rapid typing no longer queues repeated synchronous marker/list work within the same frame.
+- **Verification:** The input handler uses scheduleFilterRender() and the callback resets its frame handle.
+
+### 3.17 — Anchor POI markers at their actual coordinates
+- **Change:** Map POI markers now use the MapLibre center anchor instead of bottom.
+- **Review:** The square marker is centered over the mapped OSM point/building location rather than hanging below it.
+- **Verification:** POI markers use anchor: center.
+
+### 3.18 — Redesign POI pins as rounded squares
+- **Change:** Replaced circular pins with compact rounded-square markers, subtle borders and layered shadows.
+- **Review:** The new shape follows the supplied inspo map reference more closely while remaining readable at normal map zoom.
+- **Verification:** CSS contains compact square dimensions, rounded corners and a contrast border.
+
+### 3.19 — Use category colors with black glyphs
+- **Change:** Added distinct muted category backgrounds and forced Font Awesome glyphs to near-black.
+- **Review:** Category remains recognizable by color while the glyph has consistent contrast across marker types.
+- **Verification:** All six category classes have explicit fills and the marker icon color is explicitly dark.
+
+### 3.20 — Reduce marker visual weight
+- **Change:** Reduced desktop marker size to 25px and mobile size to 26px, with restrained hover scaling.
+- **Review:** Pins should feel like map POIs rather than large floating action buttons.
+- **Verification:** CSS dimensions and hover/focus states checked.
+
+### 3.21 — Move the mobile sheet with a compositor-friendly transform
+- **Change:** Replaced the mobile sheet's 2D translate with translate3d and a shorter easing transition.
+- **Review:** The sheet animation can be composited without repeatedly recalculating its layout position.
+- **Verification:** CSS checks confirm both closed and open states use 3D transforms.
+
+### 3.22 — Remove expensive backdrop blur from the mobile sheet overlay
+- **Change:** Removed backdrop filtering from the full-screen mobile dimmer.
+- **Review:** Blurring the map beneath a large overlay adds unnecessary GPU work during sheet movement.
+- **Verification:** Mobile override disables both standard and WebKit backdrop filters.
+
+### 3.23 — Isolate the moving sheet and refine search focus
+- **Change:** Added paint/layout containment and backface handling to the mobile sheet, plus a restrained focus state for the search field.
+- **Review:** The sheet has a clearer visual focus without introducing another full-screen blur effect.
+- **Verification:** CSS contains containment, backface and focus-state rules; reduced-motion behavior remains respected.
+
+### 3.24 — Final static review
+- **Change:** Rechecked marker lifecycle, list-to-marker lookup, filter scheduling, CSS category palette, mobile sheet states and project documentation.
+- **Review:** Filtering must not create duplicate markers, and list selection must still open the matching POI popup.
+- **Verification:** JavaScript syntax and static contracts are checked after the GitHub updates. Browser animation smoothness and live map rendering still require a real-device test.
