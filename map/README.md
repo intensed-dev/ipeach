@@ -34,3 +34,8 @@ The places panel becomes a touch-friendly bottom sheet in portrait phone layouts
 
 - The basemap represents real South Florida; the GTA-inspired region labels are approximate creative references, not official in-game coordinates.
 - This is an independent fan project. GTA and related names belong to their respective owners.
+
+
+## Map marker and mobile performance notes
+
+POI markers are compact, category-colored rounded squares with dark icons, centered on their OpenStreetMap coordinates. Search and category filtering reuse existing marker elements instead of rebuilding the entire marker layer on every keystroke. On mobile, the places panel uses a compositor-friendly slide transition and avoids blurring the map behind the sheet.
